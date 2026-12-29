@@ -1,0 +1,175 @@
+mkdir vektor-mt5 && cd vektor-mt5
+
+cat <<'EOF' > index.html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vektor MT5 — Bybit Hub</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b0c0e;
+      --card: #16181c;
+      --card-border: #24272d;
+      --text: #ffffff;
+      --muted: #9aa0a6;
+      --accent: #f0a838;
+      --accent-dark: #d99122;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 16px 36px;
+      min-height: 100vh;
+    }
+    .brand-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .brand-tag {
+      font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent);
+      background: rgba(240, 168, 56, 0.12); border: 1px solid rgba(240, 168, 56, 0.28);
+      padding: 5px 10px; border-radius: 999px;
+    }
+    .header h1 { font-size: 24px; line-height: 1.24; font-weight: 700; margin-bottom: 18px; }
+    .header h1 span { color: var(--accent); }
+    .slider {
+      display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+      padding-bottom: 12px; scrollbar-width: none;
+    }
+    .slider::-webkit-scrollbar { display: none; }
+    .slide-card {
+      flex: 0 0 84%; scroll-snap-align: start; background: var(--card);
+      border: 1px solid var(--card-border); border-radius: 18px; overflow: hidden;
+    }
+    .slide-cover {
+      height: 126px; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end;
+      background: linear-gradient(135deg, #1d2824 0%, #101215 100%); position: relative;
+    }
+    .slide-cover.gold { background: linear-gradient(135deg, #322411 0%, #121316 100%); }
+    .badge {
+      position: absolute; top: 12px; left: 12px; font-size: 11px; padding: 4px 9px;
+      border-radius: 999px; background: rgba(240, 168, 56, 0.18); color: var(--accent); font-weight: 600;
+    }
+    .slide-cover strong { font-size: 18px; }
+    .slide-body { padding: 14px 16px; }
+    .slide-body h3 { font-size: 15px; margin-bottom: 5px; }
+    .slide-body p { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .cta-box {
+      margin-top: 16px; background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 20px; padding: 20px 18px;
+    }
+    .cta-box h2 { font-size: 20px; margin-bottom: 8px; }
+    .cta-box p { font-size: 13px; color: var(--muted); line-height: 1.55; margin-bottom: 16px; }
+    .btn-primary {
+      display: block; width: 100%; padding: 14px; border-radius: 12px; border: none;
+      background: var(--accent); color: #111; font-size: 15px; font-weight: 700;
+      text-align: center; text-decoration: none; cursor: pointer;
+    }
+    .btn-primary:active { background: var(--accent-dark); }
+    .btn-secondary {
+      display: block; width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px;
+      border: 1px solid var(--card-border); background: transparent; color: var(--text);
+      font-size: 14px; text-align: center; cursor: pointer;
+    }
+    .modal-mask {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      align-items: flex-end; z-index: 99;
+    }
+    .modal-mask.show { display: flex; }
+    .modal {
+      width: 100%; background: #181a1f; border-radius: 20px 20px 0 0;
+      padding: 22px 18px 28px; border-top: 1px solid var(--card-border);
+    }
+    .modal h3 { font-size: 18px; margin-bottom: 8px; }
+    .modal p { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; }
+    .code-box {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #0f1114; border: 1px dashed var(--accent); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 14px;
+    }
+    .code-box span { font-size: 18px; font-weight: 700; letter-spacing: 1px; color: var(--accent); }
+    .copy-btn {
+      background: var(--accent); color: #111; border: none; border-radius: 8px;
+      padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .note { margin-top: 14px; font-size: 12px; color: #7b8188; text-align: center; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="brand-bar"><span class="brand-tag">VEKTOR MT5</span></div>
+  <div class="header"><h1>Торгуйте золотом и Forex на <span>Bybit MT5</span></h1></div>
+  <div class="slider">
+    <div class="slide-card">
+      <div class="slide-cover gold">
+        <span class="badge">MT5 / XAUUSD</span>
+        <strong>Подключение MT5</strong>
+      </div>
+      <div class="slide-body">
+        <h3>Инструкция с нуля</h3>
+        <p>Как перевести USDT, подключить терминал MT5 и работать с золотом и валютными парами.</p>
+      </div>
+    </div>
+    <div class="slide-card">
+      <div class="slide-cover">
+        <span class="badge">Инструменты</span>
+        <strong>Комиссии и условия</strong>
+      </div>
+      <div class="slide-body">
+        <h3>Оптимизация издержек</h3>
+        <p>Пошаговый разбор торговых комиссий, рисков и партнёрского доступа для активных трейдеров.</p>
+      </div>
+    </div>
+  </div>
+  <div class="cta-box">
+    <h2>Получите бесплатный доступ</h2>
+    <p>Гайды, чек-листы и поддержка открыты для пользователей Bybit, зарегистрированных по нашей партнёрской ссылке.</p>
+    <a class="btn-primary" href="https://partner.bybit.com/b/99230" target="_blank" rel="noopener noreferrer">
+      Создать аккаунт Bybit →
+    </a>
+    <button class="btn-secondary" type="button" onclick="openModal()">
+      У меня уже есть аккаунт Bybit
+    </button>
+  </div>
+  <p class="note">
+    Мы партнёры Bybit — биржа делится частью комиссии, поэтому доступ бесплатный, без скрытых продаж и подписок.
+  </p>
+  <div class="modal-mask" id="modalMask" onclick="closeModal(event)">
+    <div class="modal">
+      <h3>Уже есть аккаунт Bybit?</h3>
+      <p>Проверьте возможность привязки партнёрского кода в личном кабинете или напишите нам, если нужна помощь по настройке MT5.</p>
+      <div class="code-box">
+        <span id="refCode">99230</span>
+        <button class="copy-btn" type="button" onclick="copyCode()">Копировать</button>
+      </div>
+      <a class="btn-primary" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">
+        Написать в поддержку →
+      </a>
+    </div>
+  </div>
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#0b0c0e');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#0b0c0e');
+    }
+    function openModal() { document.getElementById('modalMask').classList.add('show'); }
+    function closeModal(e) { if (e.target.id === 'modalMask') document.getElementById('modalMask').classList.remove('show'); }
+    function copyCode() {
+      const code = document.getElementById('refCode').innerText.trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(() => {});
+      if (tg && tg.showAlert) tg.showAlert('Код скопирован: ' + code);
+    }
+  </script>
+</body>
+</html>
+EOF
+
+git init -b main
+git add index.html
+git commit -m "init vektor mt5 mini app"
+git remote add origin https://github.com/你的GitHub用户名/vektor-mt5.git
+git push -u origin main
