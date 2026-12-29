@@ -9,6 +9,7 @@ const {
   PARTNER_LINK,
   MANAGER_LINK,
   BOT_LINK,
+  BOT_START_LINK,
   BOT_NAME,
 } = require("./lib/defaults");
 const {
@@ -139,6 +140,7 @@ function publicPages(urlPath) {
   if (urlPath === "/support" || urlPath === "/support.html") return path.join(ROOT, "support.html");
   if (urlPath === "/admin" || urlPath === "/admin.html") return path.join(ROOT, "admin.html");
   if (urlPath === "/telegram" || urlPath === "/telegram.html") return path.join(ROOT, "telegram.html");
+  if (urlPath === "/landing" || urlPath === "/landing.html") return path.join(ROOT, "landing.html");
   const safe = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, "");
   return path.join(ROOT, safe);
 }
@@ -155,6 +157,8 @@ async function handleApi(req, res, url) {
       partnerCode: PARTNER_CODE,
       partnerLink: PARTNER_LINK,
       managerLink: MANAGER_LINK,
+      botLink: BOT_LINK,
+      botStartLink: BOT_START_LINK,
     });
     return;
   }
@@ -368,6 +372,7 @@ function start(port = PORT) {
 if (require.main === module) {
   start().then((port) => {
     console.log("Vektor MT5 local server: http://127.0.0.1:" + port);
+    console.log("Landing:      http://127.0.0.1:" + port + "/landing");
     console.log("Mini app:     http://127.0.0.1:" + port + "/");
     console.log("Telegram sim: http://127.0.0.1:" + port + "/telegram");
     console.log("Support desk: http://127.0.0.1:" + port + "/support");

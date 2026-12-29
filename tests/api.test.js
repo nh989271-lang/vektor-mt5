@@ -31,7 +31,24 @@ async function run() {
   assert.equal(health.json.partnerCode, "99230");
   assert.equal(health.json.partnerLink, "https://partner.bybit.com/b/99230");
   assert.equal(health.json.managerLink, "https://t.me/yhQVQ");
+  assert.equal(health.json.botLink, "https://t.me/vektormt5_bot");
+  assert.equal(health.json.botStartLink, "https://t.me/vektormt5_bot?start=vektor_land1");
   assert.equal(health.json.telegramConfigured, false);
+
+  const landing = await req(port, "/landing");
+  assert.equal(landing.res.status, 200);
+  assert.match(landing.text, /https:\/\/t\.me\/vektormt5_bot\?start=vektor_land1/);
+  assert.match(landing.text, /99230/);
+  assert.match(landing.text, /https:\/\/partner\.bybit\.com\/b\/99230/);
+  assert.match(landing.text, /https:\/\/t\.me\/yhQVQ/);
+  assert.match(landing.text, /\/telegram\?start=vektor_land1/);
+  assert.doesNotMatch(landing.text, /falcon/i);
+  assert.doesNotMatch(landing.text, /100\s*USD|100\$|\$100/);
+
+  const telegram = await req(port, "/telegram?start=vektor_land1");
+  assert.equal(telegram.res.status, 200);
+  assert.match(telegram.text, /vektor_land1/);
+  assert.match(telegram.text, /return", step/);
 
   const home = await req(port, "/");
   assert.equal(home.res.status, 200);
