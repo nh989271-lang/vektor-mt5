@@ -83,3 +83,25 @@ npm test
 Если позже появится токен существующего бота, задайте `TELEGRAM_BOT_TOKEN` и публичный HTTPS `TELEGRAM_WEBAPP_URL`. Адаптер уже умеет отвечать на `/start` и присылать кнопку «Вернуться в приложение». Не коммитьте токен.
 
 На GitHub Pages мини-приложение работает без Node-сервера: главная, проверка UID, гид регистрации, описание доступа и помощь через https://t.me/yhQVQ. Кабинет поддержки, ответы в тикетах и настройки администратора на статическом хостинге недоступны.
+
+## Cloudflare без своего Node-сервера
+
+Бэкенд можно запускать в Cloudflare Worker, данные хранить в D1, а мини-приложение и лендинг отдавать как static assets того же Worker. Свой Node-сервер для этого не нужен. Эта ветка ничего не деплоит.
+
+Локальная проверка:
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars
+npm run cf:dev
+```
+
+Откройте http://127.0.0.1:8788/ и те же пути `/support`, `/admin`, `/landing`. Ключ поддержки для локального Wrangler: `vektor-cf-local`.
+
+Проверка API Worker:
+
+```bash
+npm run test:cf
+```
+
+Позже, если решите публиковать, понадобятся аккаунт Cloudflare, настоящий `database_id` после `wrangler d1 create vektor-mt5`, секрет `TELEGRAM_BOT_TOKEN` и `SUPPORT_STAFF_KEY`. Не коммитьте токены. Команды `wrangler deploy` и публикация Pages в этой задаче не выполняются.

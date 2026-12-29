@@ -1,5 +1,7 @@
 .data/
 .env
+.dev.vars
+.wrangler/
 node_modules/
 *.log
 .DS_Store
