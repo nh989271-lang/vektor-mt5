@@ -41,7 +41,7 @@ async function run() {
   assert.match(landing.text, /99230/);
   assert.match(landing.text, /https:\/\/partner\.bybit\.com\/b\/99230/);
   assert.match(landing.text, /https:\/\/t\.me\/yhQVQ/);
-  assert.match(landing.text, /\/telegram\?start=vektor_land1/);
+  assert.match(landing.text, /telegram\.html\?start=vektor_land1/);
   assert.doesNotMatch(landing.text, /falcon/i);
   assert.doesNotMatch(landing.text, /100\s*USD|100\$|\$100/);
 
@@ -58,6 +58,14 @@ async function run() {
   assert.match(home.text, /У меня есть аккаунт Bybit/);
   assert.match(home.text, /onclick="goVerify\(\)"/);
   assert.match(home.text, /Зарегистрироваться на Bybit/);
+  assert.match(home.text, /helpStaticUi/);
+  assert.match(home.text, /helpTicketUi/);
+
+  const appJs = await req(port, "/app.js");
+  assert.equal(appJs.res.status, 200);
+  assert.match(appJs.text, /github\.io/);
+  assert.match(appJs.text, /STATIC_FIXTURES/);
+  assert.match(appJs.text, /не ответ Bybit/);
 
   const me = await req(port, "/api/me?userId=" + userId);
   assert.equal(me.json.state, "unverified");

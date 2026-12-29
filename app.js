@@ -24,11 +24,31 @@ const STATE_LABELS = {
   unavailable: "Временно нельзя проверить",
 };
 
+const STATIC_FIXTURES = {
+  "10000001": {
+    state: "accessible",
+    reason: "Локальная тестовая проверка: условия доступа выполнены. Это не ответ Bybit и не подтверждение владения аккаунтом.",
+  },
+  "10000002": {
+    state: "conditions_not_met",
+    reason: "Локальная тестовая проверка: аккаунт не отмечен как зарегистрированный через партнёрский код 99230. Это не ответ Bybit.",
+  },
+  "10000003": {
+    state: "under_review",
+    reason: "Локальная тестовая проверка: заявка на проверке. UID сам по себе не открывает доступ и не подтверждает владение аккаунтом.",
+  },
+  "10000004": {
+    state: "unavailable",
+    reason: "Локальная тестовая проверка: источник временно недоступен. Повторите попытку позже. Это не ответ Bybit.",
+  },
+};
+
 let currentStep = "home";
 let previousStep = "home";
 let me = null;
 let publicConfig = null;
 let pendingReturnStep = "home";
+let backendAvailable = false;
 
 function userId() {
   const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id;
@@ -45,6 +65,50 @@ function userId() {
   return id;
 }
 
+function statusKey() {
+  return "vektor_status_" + userId();
+}
+
+function readLocalStatus() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(statusKey()) || "null");
+    if (saved && saved.state) return saved;
+  } catch {
+    /* ignore broken cache */
+  }
+  return {
+    userId: userId(),
+    uid: null,
+    state: "unverified",
+    reason: "Проверка ещё не запускалась. Это локальная тестовая проверка, не ответ Bybit.",
+    lastStep: "home",
+  };
+}
+
+function writeLocalStatus(status) {
+  localStorage.setItem(statusKey(), JSON.stringify(status));
+  return status;
+}
+
+function localCheck(uid) {
+  const clean = String(uid || "").trim();
+  if (!/^[0-9]{5,16}$/.test(clean)) {
+    throw new Error("Введите UID Bybit: только цифры, от 5 до 16 символов.");
+  }
+  const fixture = STATIC_FIXTURES[clean];
+  const result = fixture || {
+    state: "under_review",
+    reason: "UID принят только как идентификатор. Владение аккаунтом не подтверждено, данные на Bybit не отправлялись.",
+  };
+  return writeLocalStatus({
+    userId: userId(),
+    uid: clean,
+    state: result.state,
+    reason: result.reason,
+    lastStep: "verify",
+  });
+}
+
 async function api(path, options) {
   const res = await fetch(path, {
     headers: { "Content-Type": "application/json" },
@@ -57,16 +121,40 @@ async function api(path, options) {
   return data;
 }
 
+async function detectBackend() {
+  if (location.hostname.endsWith("github.io") || location.protocol === "file:") {
+    backendAvailable = false;
+    return false;
+  }
+  try {
+    const res = await fetch("/api/health", { cache: "no-store" });
+    backendAvailable = res.ok;
+  } catch {
+    backendAvailable = false;
+  }
+  return backendAvailable;
+}
+
+function applyHelpMode() {
+  const ticketUi = document.getElementById("helpTicketUi");
+  const staticUi = document.getElementById("helpStaticUi");
+  if (!ticketUi || !staticUi) return;
+  ticketUi.classList.toggle("hidden", !backendAvailable);
+  staticUi.classList.toggle("hidden", backendAvailable);
+}
+
 function showView(step) {
   currentStep = step;
   Object.values(STEPS).forEach((id) => document.getElementById(id).classList.remove("active"));
   const view = document.getElementById(STEPS[step] || STEPS.home);
   view.classList.add("active");
   window.scrollTo(0, 0);
-  api("/api/progress", {
-    method: "POST",
-    body: JSON.stringify({ userId: userId(), lastStep: step === "help" || step === "notice" ? previousStep : step }),
-  }).catch(() => {});
+  if (backendAvailable) {
+    api("/api/progress", {
+      method: "POST",
+      body: JSON.stringify({ userId: userId(), lastStep: step === "help" || step === "notice" ? previousStep : step }),
+    }).catch(() => {});
+  }
 }
 
 function goHome() { showView("home"); refreshStatus(); }
@@ -77,6 +165,7 @@ function goAccess() { previousStep = "access"; showView("access"); }
 function goHelp() {
   previousStep = currentStep === "help" || currentStep === "notice" ? previousStep : currentStep;
   showView("help");
+  applyHelpMode();
   loadOpenTicket();
 }
 function goBackFromHelp() { showView(previousStep || "home"); }
@@ -117,16 +206,29 @@ function applyStatus(status, options) {
 }
 
 async function refreshStatus() {
+  if (!backendAvailable) {
+    applyStatus(readLocalStatus());
+    return;
+  }
   try {
     const status = await api("/api/me?userId=" + encodeURIComponent(userId()));
     applyStatus(status);
   } catch (err) {
-    document.getElementById("homeStatusLine").textContent =
-      "Локальный сервер проверки недоступен. Регистрационный гид работает, проверка доступа — после запуска server.js.";
+    backendAvailable = false;
+    applyHelpMode();
+    applyStatus(readLocalStatus());
   }
 }
 
 async function loadConfig() {
+  const staticSummary = "Все инструкции, чек-листы и поддержка доступны пользователям Bybit, зарегистрированным через Vektor MT5. Проверка на этой странице локальная и тестовая.";
+  if (!backendAvailable) {
+    document.getElementById("homeAccessText").textContent = staticSummary;
+    document.getElementById("uidNotice").textContent =
+      "UID — только идентификатор. Он не подтверждает владение аккаунтом. Эта страница выполняет локальную тестовую проверку и не отправляет данные на Bybit.";
+    document.getElementById("benefitsConfig").textContent = "Депозит для доступа сейчас не требуется. Партнёрский код: 99230.";
+    return;
+  }
   try {
     publicConfig = await api("/api/config/public");
     document.getElementById("homeAccessText").textContent = publicConfig.accessSummary;
@@ -138,7 +240,9 @@ async function loadConfig() {
       ? "Администратор задал условие депозита для доступа. Точная сумма показывается только в правилах проверки, без чужих порогов по умолчанию."
       : "Нет скрытых подписок или оплаты за материалы — доступ предоставляется партнёрам Bybit по коду 99230. Условие депозита сейчас выключено.";
   } catch {
-    /* static fallback keeps original copy */
+    backendAvailable = false;
+    applyHelpMode();
+    document.getElementById("homeAccessText").textContent = staticSummary;
   }
 }
 
@@ -146,10 +250,12 @@ async function submitUid() {
   const error = document.getElementById("verifyError");
   error.classList.add("hidden");
   try {
-    const status = await api("/api/eligibility/check", {
-      method: "POST",
-      body: JSON.stringify({ userId: userId(), uid: document.getElementById("uidInput").value }),
-    });
+    const status = backendAvailable
+      ? await api("/api/eligibility/check", {
+          method: "POST",
+          body: JSON.stringify({ userId: userId(), uid: document.getElementById("uidInput").value }),
+        })
+      : localCheck(document.getElementById("uidInput").value);
     applyStatus(status, { openAccess: true });
   } catch (err) {
     error.textContent = err.message;
@@ -161,10 +267,13 @@ async function retryCheck() {
   const error = document.getElementById("verifyError");
   error.classList.add("hidden");
   try {
-    const status = await api("/api/eligibility/retry", {
-      method: "POST",
-      body: JSON.stringify({ userId: userId() }),
-    });
+    const current = backendAvailable ? me : readLocalStatus();
+    const status = backendAvailable
+      ? await api("/api/eligibility/retry", {
+          method: "POST",
+          body: JSON.stringify({ userId: userId() }),
+        })
+      : localCheck(current && current.uid);
     applyStatus(status, { openAccess: true });
   } catch (err) {
     error.textContent = err.message;
@@ -173,6 +282,10 @@ async function retryCheck() {
 }
 
 async function loadOpenTicket() {
+  if (!backendAvailable) {
+    document.getElementById("openTicketBox").hidden = true;
+    return;
+  }
   try {
     const data = await api("/api/help/open?userId=" + encodeURIComponent(userId()));
     const box = document.getElementById("openTicketBox");
@@ -202,6 +315,11 @@ async function submitHelp() {
   const ok = document.getElementById("helpOk");
   error.classList.add("hidden");
   ok.classList.add("hidden");
+  if (!backendAvailable) {
+    error.textContent = "На этой публикации тикеты поддержки недоступны. Напишите куратору @yhQVQ.";
+    error.classList.remove("hidden");
+    return;
+  }
   try {
     const file = document.getElementById("helpShot").files[0];
     const screenshotDataUrl = file ? await readFileAsDataUrl(file) : null;
@@ -226,6 +344,7 @@ async function submitHelp() {
 }
 
 async function pollNotifications() {
+  if (!backendAvailable) return;
   try {
     const data = await api("/api/notifications?userId=" + encodeURIComponent(userId()));
     const unread = (data.notifications || []).find((item) => !item.read);
@@ -263,8 +382,11 @@ if (carousel) {
 
 const params = new URLSearchParams(location.search);
 const returnStep = params.get("return");
-loadConfig();
-refreshStatus().then(() => {
+detectBackend().then(() => {
+  applyHelpMode();
+  loadConfig();
+  return refreshStatus();
+}).then(() => {
   if (returnStep && STEPS[returnStep]) {
     if (returnStep === "verify") goVerify();
     else if (returnStep === "register") goRegister();

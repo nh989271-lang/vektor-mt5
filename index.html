@@ -186,7 +186,7 @@
         <p id="verifyReason">Проверка ещё не запускалась.</p>
         <label class="field" for="uidInput">UID Bybit</label>
         <input id="uidInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Только цифры" />
-        <p class="hint">Где найти UID: в приложении Bybit откройте профиль в левом верхнем углу и скопируйте UID. На сайте — меню профиля справа вверху. Для демонстрации используйте тестовые UID из README, не реальный аккаунт.</p>
+        <p class="hint">Где найти UID: в приложении Bybit откройте профиль в левом верхнем углу и скопируйте UID. На сайте — меню профиля справа вверху. Для демонстрации используйте тестовые UID 10000001–10000004, не реальный аккаунт. Проверка локальная и не является ответом Bybit.</p>
         <p class="error hidden" id="verifyError"></p>
       </div>
 
@@ -230,7 +230,7 @@
       </div>
       <div class="benefit">
         <h3>Поддержка куратора</h3>
-        <p>Вопрос можно отправить из приложения. Ответ придёт в этом же контуре, с кнопкой возврата к текущему шагу.</p>
+        <p>Если нужна помощь, напишите куратору @yhQVQ. На публикации GitHub Pages тикеты поддержки не принимаются.</p>
       </div>
       <p class="hint" id="benefitsConfig"></p>
       <div class="sticky-actions">
@@ -275,26 +275,40 @@
           <span class="nav-title">Помощь</span>
         </div>
       </div>
-      <div class="notice">
-        Перед отправкой скриншота скройте UID, почту, телефон, баланс и другие личные данные. Скриншот необязателен.
+      <div id="helpStaticUi">
+        <div class="notice">
+          На этой публикации нет сервера тикетов. Напишите куратору в Telegram — так обращение точно дойдёт.
+        </div>
+        <div class="panel">
+          <h2>Помощь куратора</h2>
+          <p>Опишите шаг, на котором остановились. Не отправляйте пароль, seed-фразу и другие секреты. UID можно указать только как идентификатор.</p>
+        </div>
+        <div class="sticky-actions">
+          <a class="btn-gold" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">Написать куратору @yhQVQ</a>
+        </div>
       </div>
-      <div class="panel" id="openTicketBox" hidden>
-        <h2>Открытое обращение</h2>
-        <p id="openTicketText"></p>
-        <p class="hint">Повторное обращение продолжит этот же тикет, пока поддержка его не закроет.</p>
-      </div>
-      <div class="panel">
-        <h2>Опишите проблему</h2>
-        <label class="field" for="helpMessage">Что случилось</label>
-        <textarea id="helpMessage" placeholder="Например: не получается пройти проверку доступа"></textarea>
-        <label class="field" for="helpShot">Скриншот, если нужен</label>
-        <input id="helpShot" type="file" accept="image/png,image/jpeg,image/webp" />
-        <p class="error hidden" id="helpError"></p>
-        <p class="ok hidden" id="helpOk"></p>
-      </div>
-      <div class="sticky-actions">
-        <button class="btn-gold" type="button" onclick="submitHelp()">Отправить в поддержку</button>
-        <a class="btn-dark" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">Написать куратору @yhQVQ</a>
+      <div id="helpTicketUi" class="hidden">
+        <div class="notice">
+          Перед отправкой скриншота скройте UID, почту, телефон, баланс и другие личные данные. Скриншот необязателен.
+        </div>
+        <div class="panel" id="openTicketBox" hidden>
+          <h2>Открытое обращение</h2>
+          <p id="openTicketText"></p>
+          <p class="hint">Повторное обращение продолжит этот же тикет, пока поддержка его не закроет.</p>
+        </div>
+        <div class="panel">
+          <h2>Опишите проблему</h2>
+          <label class="field" for="helpMessage">Что случилось</label>
+          <textarea id="helpMessage" placeholder="Например: не получается пройти проверку доступа"></textarea>
+          <label class="field" for="helpShot">Скриншот, если нужен</label>
+          <input id="helpShot" type="file" accept="image/png,image/jpeg,image/webp" />
+          <p class="error hidden" id="helpError"></p>
+          <p class="ok hidden" id="helpOk"></p>
+        </div>
+        <div class="sticky-actions">
+          <button class="btn-gold" type="button" onclick="submitHelp()">Отправить в поддержку</button>
+          <a class="btn-dark" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">Написать куратору @yhQVQ</a>
+        </div>
       </div>
     </section>
 
