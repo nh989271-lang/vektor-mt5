@@ -1,0 +1,4 @@
+# Local Wrangler only. Copy to .dev.vars and do not commit .dev.vars.
+SUPPORT_STAFF_KEY=vektor-cf-local
+# TELEGRAM_BOT_TOKEN=
+# TELEGRAM_WEBAPP_URL=
