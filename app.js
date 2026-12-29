@@ -12,6 +12,7 @@ const STEPS = {
   verify: "viewVerify",
   benefits: "viewBenefits",
   access: "viewAccess",
+  guide: "viewGuide",
   help: "viewHelp",
   notice: "viewNotice",
 };
@@ -24,31 +25,64 @@ const STATE_LABELS = {
   unavailable: "Временно нельзя проверить",
 };
 
-const STATIC_FIXTURES = {
-  "10000001": {
-    state: "accessible",
-    reason: "Локальная тестовая проверка: условия доступа выполнены. Это не ответ Bybit и не подтверждение владения аккаунтом.",
+const USER_REASONS = {
+  unverified: "Введите UID, чтобы отправить заявку на доступ.",
+  under_review: "Заявка принята. Менеджер проверит доступ. UID используется только как идентификатор аккаунта.",
+  accessible: "Доступ открыт. Можно перейти к материалам Vektor MT5.",
+  conditions_not_met: "По текущим условиям доступ пока не открыт. Если нужна помощь, напишите менеджеру.",
+  unavailable: "Сейчас не получается завершить проверку. Попробуйте ещё раз или напишите менеджеру.",
+};
+
+const GUIDES = {
+  mt5: {
+    title: "Подключение MT5",
+    blocks: [
+      ["Установите терминал", "Скачайте MetaTrader 5 и войдите данными торгового счёта Bybit MT5."],
+      ["Откройте XAUUSD", "В обзоре рынка найдите золото и добавьте инструмент на график."],
+      ["Проверьте связь", "Убедитесь, что котировки обновляются, а ордера доступны. Если вход не проходит, напишите менеджеру."],
+    ],
   },
-  "10000002": {
-    state: "conditions_not_met",
-    reason: "Локальная тестовая проверка: аккаунт не отмечен как зарегистрированный через партнёрский код 99230. Это не ответ Bybit.",
+  gold: {
+    title: "Золото XAUUSD",
+    blocks: [
+      ["Сначала условия", "Перед сделкой посмотрите спред и размер позиции. Не увеличивайте объём, если шаг неясен."],
+      ["Один сценарий", "Заранее определите вход, ограничение убытка и выход. Не держите позицию без плана."],
+      ["Без спешки", "Золото двигается резко. Если рынок непонятен, лучше пропустить вход и вернуться к гайду."],
+    ],
   },
-  "10000003": {
-    state: "under_review",
-    reason: "Локальная тестовая проверка: заявка на проверке. UID сам по себе не открывает доступ и не подтверждает владение аккаунтом.",
+  forex: {
+    title: "Forex и условия",
+    blocks: [
+      ["Спред", "Сравните стоимость входа до сделки. Учитывайте комиссию и объём."],
+      ["Партнёрский доступ", "Регистрация через Vektor MT5 идёт с кодом 99230 и ссылкой партнёра."],
+      ["Счёт", "Торгуйте только той суммой, потерю которой можете принять."],
+    ],
   },
-  "10000004": {
-    state: "unavailable",
-    reason: "Локальная тестовая проверка: источник временно недоступен. Повторите попытку позже. Это не ответ Bybit.",
+  risk: {
+    title: "Чек-лист риска",
+    blocks: [
+      ["Инструмент", "Проверьте, что открыт нужный символ: XAUUSD или выбранная валютная пара."],
+      ["Объём и плечо", "Сверьте размер позиции. Не используйте заёмные средства, которые нельзя потерять."],
+      ["Выход", "Заранее задайте ограничение убытка и условие закрытия."],
+    ],
+  },
+  partner: {
+    title: "Партнёрский доступ",
+    blocks: [
+      ["Код", "Реферальный код Vektor MT5: 99230."],
+      ["Ссылка", "Регистрация открывается по партнёрской ссылке Bybit, код уже указан в ней."],
+      ["После регистрации", "Вернитесь в приложение и отправьте UID, чтобы продолжить проверку доступа."],
+    ],
   },
 };
 
 let currentStep = "home";
 let previousStep = "home";
+let guideReturnStep = "home";
 let me = null;
-let publicConfig = null;
 let pendingReturnStep = "home";
 let backendAvailable = false;
+let carouselTimer = null;
 
 function userId() {
   const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id;
@@ -69,25 +103,33 @@ function statusKey() {
   return "vektor_status_" + userId();
 }
 
+function publicStatus(status) {
+  const state = status.state || "unverified";
+  return {
+    ...status,
+    state,
+    reason: USER_REASONS[state] || status.reason || USER_REASONS.unverified,
+  };
+}
+
 function readLocalStatus() {
   try {
     const saved = JSON.parse(localStorage.getItem(statusKey()) || "null");
-    if (saved && saved.state) return saved;
+    if (saved && saved.state) return publicStatus(saved);
   } catch {
     /* ignore broken cache */
   }
-  return {
+  return publicStatus({
     userId: userId(),
     uid: null,
     state: "unverified",
-    reason: "Проверка ещё не запускалась. Это локальная тестовая проверка, не ответ Bybit.",
     lastStep: "home",
-  };
+  });
 }
 
 function writeLocalStatus(status) {
   localStorage.setItem(statusKey(), JSON.stringify(status));
-  return status;
+  return publicStatus(status);
 }
 
 function localCheck(uid) {
@@ -95,16 +137,10 @@ function localCheck(uid) {
   if (!/^[0-9]{5,16}$/.test(clean)) {
     throw new Error("Введите UID Bybit: только цифры, от 5 до 16 символов.");
   }
-  const fixture = STATIC_FIXTURES[clean];
-  const result = fixture || {
-    state: "under_review",
-    reason: "UID принят только как идентификатор. Владение аккаунтом не подтверждено, данные на Bybit не отправлялись.",
-  };
   return writeLocalStatus({
     userId: userId(),
     uid: clean,
-    state: result.state,
-    reason: result.reason,
+    state: "under_review",
     lastStep: "verify",
   });
 }
@@ -152,7 +188,7 @@ function showView(step) {
   if (backendAvailable) {
     api("/api/progress", {
       method: "POST",
-      body: JSON.stringify({ userId: userId(), lastStep: step === "help" || step === "notice" ? previousStep : step }),
+      body: JSON.stringify({ userId: userId(), lastStep: step === "help" || step === "notice" || step === "guide" ? previousStep : step }),
     }).catch(() => {});
   }
 }
@@ -169,6 +205,23 @@ function goHelp() {
   loadOpenTicket();
 }
 function goBackFromHelp() { showView(previousStep || "home"); }
+function goBackFromGuide() {
+  if (guideReturnStep === "access") goAccess();
+  else if (guideReturnStep === "register") goRegister();
+  else goHome();
+}
+
+function openGuide(id) {
+  const guide = GUIDES[id];
+  if (!guide) return;
+  guideReturnStep = currentStep === "access" || currentStep === "register" ? currentStep : "home";
+  document.getElementById("guideTitle").textContent = guide.title;
+  document.getElementById("guideBody").innerHTML = guide.blocks.map((block, index) => (
+    '<div class="benefit"><h3>' + (index + 1) + ". " + block[0] + "</h3><p>" + block[1] + "</p></div>"
+  )).join("");
+  previousStep = guideReturnStep;
+  showView("guide");
+}
 
 function toggleFaq(btn) {
   btn.parentElement.classList.toggle("open");
@@ -190,17 +243,23 @@ function copyCode() {
 }
 
 function applyStatus(status, options) {
-  me = status;
-  const label = STATE_LABELS[status.state] || status.state;
+  me = publicStatus(status);
+  const label = STATE_LABELS[me.state] || me.state;
   const pill = document.getElementById("verifyStatusPill");
   pill.textContent = label;
-  pill.className = "status-pill " + status.state;
-  document.getElementById("verifyReason").textContent = status.reason || "";
-  document.getElementById("retryBtn").classList.toggle("hidden", status.state !== "unavailable");
-  if (status.uid) document.getElementById("uidInput").value = status.uid;
+  pill.className = "status-pill " + me.state;
+  document.getElementById("verifyReason").textContent = me.reason || "";
+  document.getElementById("retryBtn").classList.toggle("hidden", me.state !== "unavailable");
+  if (me.uid) document.getElementById("uidInput").value = me.uid;
   const home = document.getElementById("homeStatusLine");
-  home.textContent = status.state === "unverified" ? "" : "Текущий статус: " + label;
-  if (options && options.openAccess && status.state === "accessible") {
+  if (me.state === "accessible") {
+    home.innerHTML = '<button class="text-link" type="button" onclick="goAccess()">Открыть кабинет</button>';
+  } else if (me.state === "under_review") {
+    home.textContent = "Заявка на проверке. Менеджер поможет завершить доступ.";
+  } else {
+    home.textContent = "";
+  }
+  if (options && options.openAccess && me.state === "accessible") {
     goAccess();
   }
 }
@@ -221,28 +280,21 @@ async function refreshStatus() {
 }
 
 async function loadConfig() {
-  const staticSummary = "Все инструкции, чек-листы и поддержка доступны пользователям Bybit, зарегистрированным через Vektor MT5. Проверка на этой странице локальная и тестовая.";
-  if (!backendAvailable) {
-    document.getElementById("homeAccessText").textContent = staticSummary;
-    document.getElementById("uidNotice").textContent =
-      "UID — только идентификатор. Он не подтверждает владение аккаунтом. Эта страница выполняет локальную тестовую проверку и не отправляет данные на Bybit.";
-    document.getElementById("benefitsConfig").textContent = "Депозит для доступа сейчас не требуется. Партнёрский код: 99230.";
-    return;
-  }
+  document.getElementById("homeAccessText").textContent =
+    "Гайды, чек-листы и сопровождение для партнёров Bybit, зарегистрированных через Vektor MT5.";
+  document.getElementById("uidNotice").textContent =
+    "Укажите UID аккаунта Bybit. Это только идентификатор. Пароль и другие секреты не нужны.";
+  document.getElementById("benefitsConfig").textContent = "Партнёрский код: 99230.";
+  if (!backendAvailable) return;
   try {
-    publicConfig = await api("/api/config/public");
-    document.getElementById("homeAccessText").textContent = publicConfig.accessSummary;
-    document.getElementById("uidNotice").textContent = publicConfig.uidNotice;
-    document.getElementById("benefitsConfig").textContent = publicConfig.requireDeposit
-      ? "Администратор включил условие депозита для тестовой проверки."
-      : "Депозит для доступа сейчас не требуется. Партнёрский код: 99230.";
-    document.getElementById("faqDeposit").textContent = publicConfig.requireDeposit
-      ? "Администратор задал условие депозита для доступа. Точная сумма показывается только в правилах проверки, без чужих порогов по умолчанию."
-      : "Нет скрытых подписок или оплаты за материалы — доступ предоставляется партнёрам Bybit по коду 99230. Условие депозита сейчас выключено.";
+    const publicConfig = await api("/api/config/public");
+    if (publicConfig.requireDeposit) {
+      document.getElementById("faqDeposit").textContent =
+        "Для доступа действуют условия партнёра Vektor MT5. Подробности подскажет менеджер.";
+    }
   } catch {
     backendAvailable = false;
     applyHelpMode();
-    document.getElementById("homeAccessText").textContent = staticSummary;
   }
 }
 
@@ -283,7 +335,8 @@ async function retryCheck() {
 
 async function loadOpenTicket() {
   if (!backendAvailable) {
-    document.getElementById("openTicketBox").hidden = true;
+    const box = document.getElementById("openTicketBox");
+    if (box) box.hidden = true;
     return;
   }
   try {
@@ -292,7 +345,7 @@ async function loadOpenTicket() {
     if (data.ticket) {
       box.hidden = false;
       document.getElementById("openTicketText").textContent =
-        "Тикет " + data.ticket.id + " · " + data.ticket.status + ". " + data.ticket.message;
+        "Обращение принято. Менеджер ответит здесь.";
     } else {
       box.hidden = true;
     }
@@ -316,7 +369,7 @@ async function submitHelp() {
   error.classList.add("hidden");
   ok.classList.add("hidden");
   if (!backendAvailable) {
-    error.textContent = "На этой публикации тикеты поддержки недоступны. Напишите куратору @yhQVQ.";
+    error.textContent = "Напишите менеджеру @yhQVQ в Telegram.";
     error.classList.remove("hidden");
     return;
   }
@@ -333,8 +386,8 @@ async function submitHelp() {
       }),
     });
     ok.textContent = data.reused
-      ? "Открытое обращение сохранено: " + data.ticket.id
-      : "Обращение создано: " + data.ticket.id;
+      ? "Сообщение добавлено к открытому обращению."
+      : "Обращение отправлено менеджеру.";
     ok.classList.remove("hidden");
     loadOpenTicket();
   } catch (err) {
@@ -371,17 +424,29 @@ function returnToOriginalStep() {
   else goHome();
 }
 
-const carousel = document.getElementById("carousel");
-const dots = document.querySelectorAll("#dots .dot");
-if (carousel) {
-  carousel.addEventListener("scroll", () => {
+function setupCarousel() {
+  const carousel = document.getElementById("carousel");
+  const dotsWrap = document.getElementById("dots");
+  if (!carousel || !dotsWrap) return;
+  const slides = carousel.querySelectorAll(".slide");
+  dotsWrap.innerHTML = Array.from(slides).map((_, i) => '<span class="dot' + (i === 0 ? " active" : "") + '"></span>').join("");
+  const dots = dotsWrap.querySelectorAll(".dot");
+  const sync = () => {
     const index = Math.round(carousel.scrollLeft / (carousel.offsetWidth * 0.82));
     dots.forEach((d, i) => d.classList.toggle("active", i === index));
-  }, { passive: true });
+  };
+  carousel.addEventListener("scroll", sync, { passive: true });
+  carouselTimer = setInterval(() => {
+    if (currentStep !== "home") return;
+    const width = carousel.offsetWidth * 0.82;
+    const next = (Math.round(carousel.scrollLeft / width) + 1) % slides.length;
+    carousel.scrollTo({ left: next * width, behavior: "smooth" });
+  }, 4200);
 }
 
 const params = new URLSearchParams(location.search);
 const returnStep = params.get("return");
+setupCarousel();
 detectBackend().then(() => {
   applyHelpMode();
   loadConfig();
@@ -394,4 +459,11 @@ detectBackend().then(() => {
     else if (returnStep === "access") goAccess();
   }
 });
+const helpShot = document.getElementById("helpShot");
+if (helpShot) {
+  helpShot.addEventListener("change", () => {
+    const name = helpShot.files[0] ? helpShot.files[0].name : "Файл не выбран";
+    document.getElementById("helpShotName").textContent = name;
+  });
+}
 setInterval(pollNotifications, 2500);
