@@ -136,7 +136,7 @@ function serveFile(res, filePath) {
 }
 
 function publicPages(urlPath) {
-  if (urlPath === "/" || urlPath === "/index.html") return path.join(ROOT, "index.html");
+  if (urlPath === "/" || urlPath === "/index.html") return path.join(ROOT, "full.html");
   if (urlPath === "/support" || urlPath === "/support.html") return path.join(ROOT, "support.html");
   if (urlPath === "/admin" || urlPath === "/admin.html") return path.join(ROOT, "admin.html");
   if (urlPath === "/telegram" || urlPath === "/telegram.html") return path.join(ROOT, "telegram.html");
