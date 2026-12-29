@@ -60,12 +60,18 @@ async function run() {
   assert.match(home.text, /Зарегистрироваться на Bybit/);
   assert.match(home.text, /helpStaticUi/);
   assert.match(home.text, /helpTicketUi/);
+  assert.match(home.text, /Кабинет Vektor MT5/);
+  assert.doesNotMatch(home.text, /10000001/);
+  assert.doesNotMatch(home.text, /GitHub Pages/);
+  assert.doesNotMatch(home.text, /первой версии|Первая версия/);
+  assert.doesNotMatch(home.text, /администратор/i);
 
   const appJs = await req(port, "/app.js");
   assert.equal(appJs.res.status, 200);
   assert.match(appJs.text, /github\.io/);
-  assert.match(appJs.text, /STATIC_FIXTURES/);
-  assert.match(appJs.text, /не ответ Bybit/);
+  assert.match(appJs.text, /under_review/);
+  assert.doesNotMatch(appJs.text, /10000001/);
+  assert.doesNotMatch(appJs.text, /не ответ Bybit/);
 
   const me = await req(port, "/api/me?userId=" + userId);
   assert.equal(me.json.state, "unverified");
@@ -83,7 +89,7 @@ async function run() {
     body: JSON.stringify({ userId: "local_denied", uid: "10000002" }),
   });
   assert.equal(denied.json.state, "conditions_not_met");
-  assert.doesNotMatch(denied.json.reason, /100/);
+  assert.match(denied.json.reason, /менеджер/);
 
   const review = await req(port, "/api/eligibility/check", {
     method: "POST",
