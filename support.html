@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Поддержка Vektor MT5</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="desk">
+    <h1>Поддержка Vektor MT5</h1>
+    <p class="muted">Только авторизованные сотрудники видят обращения. Ключ печатается при запуске <code>node server.js</code>.</p>
+
+    <div class="panel" id="loginPanel">
+      <h2>Вход</h2>
+      <label class="field" for="staffKey">Ключ поддержки</label>
+      <input id="staffKey" type="password" autocomplete="off" />
+      <p class="error hidden" id="loginError"></p>
+      <button class="btn-gold" style="margin-top:12px;" type="button" onclick="login()">Открыть обращения</button>
+    </div>
+
+    <div id="deskPanel" class="hidden">
+      <div class="row-actions">
+        <button class="btn-small btn-dark" type="button" onclick="loadTickets()">Обновить</button>
+        <a class="btn-small btn-outline-gold" href="/admin">Условия доступа</a>
+      </div>
+      <div class="grid two" style="margin-top:12px;">
+        <div id="ticketList"></div>
+        <div class="panel" id="ticketDetail">
+          <h2>Выберите обращение</h2>
+          <p class="muted">Слева список тикетов. Повторные просьбы пользователя попадают в уже открытый тикет.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const keyInput = document.getElementById("staffKey");
+    let selectedId = null;
+
+    function staffKey() {
+      return sessionStorage.getItem("vektor_staff_key") || "";
+    }
+
+    async function staffApi(path, options) {
+      const res = await fetch(path, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Staff-Key": staffKey(),
+          ...(options && options.headers),
+        },
+      });
+      if (path.endsWith("/screenshot")) {
+        if (!res.ok) throw new Error("Не удалось открыть скриншот.");
+        return res.blob();
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Ошибка запроса");
+      return data;
+    }
+
+    async function login() {
+      sessionStorage.setItem("vektor_staff_key", keyInput.value.trim());
+      try {
+        await staffApi("/api/staff/tickets");
+        document.getElementById("loginPanel").classList.add("hidden");
+        document.getElementById("deskPanel").classList.remove("hidden");
+        document.getElementById("loginError").classList.add("hidden");
+        loadTickets();
+      } catch (err) {
+        document.getElementById("loginError").textContent = err.message;
+        document.getElementById("loginError").classList.remove("hidden");
+      }
+    }
+
+    function fmt(value) {
+      return value ? new Date(value).toLocaleString("ru-RU") : "—";
+    }
+
+    async function loadTickets() {
+      const data = await staffApi("/api/staff/tickets");
+      const list = document.getElementById("ticketList");
+      if (!data.tickets.length) {
+        list.innerHTML = '<div class="panel"><p class="muted">Обращений пока нет.</p></div>';
+        return;
+      }
+      list.innerHTML = data.tickets.map((ticket) => (
+        '<button class="ticket-card" style="width:100%;text-align:left;color:#fff;cursor:pointer;" onclick="openTicket(\'' + ticket.id + '\')">' +
+          "<h3>" + ticket.id + " · " + ticket.status + "</h3>" +
+          '<div class="meta">' + ticket.userId + "<br>" + ticket.message + "</div>" +
+        "</button>"
+      )).join("");
+      if (selectedId) openTicket(selectedId);
+    }
+
+    async function openTicket(id) {
+      selectedId = id;
+      const data = await staffApi("/api/staff/tickets/" + encodeURIComponent(id));
+      const ticket = data.ticket;
+      const replies = (ticket.replies || []).map((item) => "<p>" + item.text + "</p><div class='meta'>" + fmt(item.at) + "</div>").join("");
+      document.getElementById("ticketDetail").innerHTML =
+        "<h2>" + ticket.id + "</h2>" +
+        "<p>" + ticket.message + "</p>" +
+        "<p class='meta'>Пользователь: " + ticket.userId + "<br>Шаг возврата: " + ticket.lastStep +
+        "<br>Создан: " + fmt(ticket.createdAt) +
+        "<br>Принят: " + fmt(ticket.acceptedAt) +
+        "<br>Ответ: " + fmt(ticket.repliedAt) +
+        "<br>Закрыт: " + fmt(ticket.closedAt) + "</p>" +
+        (ticket.hasScreenshot ? "<p><button class='btn-small btn-dark' type='button' onclick='showShot()'>Показать скриншот</button></p><div id='shotBox'></div>" : "<p class='hint'>Скриншот не приложен.</p>") +
+        "<div style='margin-top:12px;'>" + replies + "</div>" +
+        "<label class='field' for='replyText'>Ответ пользователю</label>" +
+        "<textarea id='replyText'></textarea>" +
+        "<div class='row-actions'>" +
+          "<button class='btn-small btn-dark' type='button' onclick='acceptTicket()'>Принять</button>" +
+          "<button class='btn-small btn-gold' type='button' onclick='replyTicket()'>Ответить</button>" +
+          "<button class='btn-small btn-outline-gold' type='button' onclick='closeTicket()'>Закрыть</button>" +
+        "</div>" +
+        "<p class='error hidden' id='deskError'></p>";
+    }
+
+    function showDeskError(message) {
+      const el = document.getElementById("deskError");
+      if (!el) return alert(message);
+      el.textContent = message;
+      el.classList.remove("hidden");
+    }
+
+    async function acceptTicket() {
+      try {
+        await staffApi("/api/staff/tickets/" + encodeURIComponent(selectedId) + "/accept", { method: "POST", body: "{}" });
+        await loadTickets();
+      } catch (err) { showDeskError(err.message); }
+    }
+
+    async function replyTicket() {
+      try {
+        await staffApi("/api/staff/tickets/" + encodeURIComponent(selectedId) + "/reply", {
+          method: "POST",
+          body: JSON.stringify({ text: document.getElementById("replyText").value }),
+        });
+        await loadTickets();
+      } catch (err) { showDeskError(err.message); }
+    }
+
+    async function closeTicket() {
+      try {
+        await staffApi("/api/staff/tickets/" + encodeURIComponent(selectedId) + "/close", { method: "POST", body: "{}" });
+        await loadTickets();
+      } catch (err) { showDeskError(err.message); }
+    }
+
+    async function showShot() {
+      const blob = await staffApi("/api/staff/tickets/" + encodeURIComponent(selectedId) + "/screenshot");
+      const url = URL.createObjectURL(blob);
+      document.getElementById("shotBox").innerHTML = "<img alt='Скриншот обращения' style='max-width:100%;border-radius:12px;margin-top:8px;' src='" + url + "'>";
+    }
+
+    if (staffKey()) {
+      keyInput.value = staffKey();
+      login();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "vektor-mt5",
+  "private": true,
+  "description": "Vektor MT5 Telegram mini app, local eligibility check, and support desk",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/api.test.js"
+  }
+}

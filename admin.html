@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Условия доступа Vektor MT5</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="desk">
+    <h1>Условия доступа</h1>
+    <p class="muted">Администратор задаёт правила проверки. Порог депозита Falcon сюда не подставляется. Партнёрский код остаётся 99230.</p>
+
+    <div class="panel" id="loginPanel">
+      <h2>Вход поддержки</h2>
+      <label class="field" for="staffKey">Ключ поддержки</label>
+      <input id="staffKey" type="password" />
+      <p class="error hidden" id="loginError"></p>
+      <button class="btn-gold" style="margin-top:12px;" type="button" onclick="login()">Открыть настройки</button>
+    </div>
+
+    <div id="adminPanel" class="hidden">
+      <div class="panel">
+        <h2>Правила</h2>
+        <label class="field"><input id="requirePartner" type="checkbox" /> Требовать партнёрскую регистрацию по коду 99230</label>
+        <label class="field"><input id="requireDeposit" type="checkbox" /> Требовать депозит</label>
+        <label class="field" for="minDeposit">Минимальный депозит, USD — только если условие включено</label>
+        <input id="minDeposit" type="number" min="0" step="1" placeholder="Не задано" />
+        <label class="field" for="accessSummary">Текст условий для пользователя</label>
+        <textarea id="accessSummary"></textarea>
+        <p class="hint">UID остаётся только идентификатором. Эти настройки не подключают живую проверку Bybit.</p>
+        <p class="error hidden" id="saveError"></p>
+        <p class="ok hidden" id="saveOk"></p>
+        <button class="btn-gold" style="margin-top:12px;" type="button" onclick="saveConfig()">Сохранить</button>
+      </div>
+      <div class="panel">
+        <h2>Тестовые UID</h2>
+        <div id="fixtureList" class="muted"></div>
+      </div>
+      <div class="row-actions">
+        <a class="btn-small btn-dark" href="/support">К обращениям</a>
+        <a class="btn-small btn-outline-gold" href="/">К приложению</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    function staffKey() { return sessionStorage.getItem("vektor_staff_key") || ""; }
+
+    async function staffApi(path, options) {
+      const res = await fetch(path, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Staff-Key": staffKey(),
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Ошибка запроса");
+      return data;
+    }
+
+    async function login() {
+      sessionStorage.setItem("vektor_staff_key", document.getElementById("staffKey").value.trim());
+      try {
+        const data = await staffApi("/api/staff/config");
+        document.getElementById("loginPanel").classList.add("hidden");
+        document.getElementById("adminPanel").classList.remove("hidden");
+        fill(data);
+      } catch (err) {
+        document.getElementById("loginError").textContent = err.message;
+        document.getElementById("loginError").classList.remove("hidden");
+      }
+    }
+
+    function fill(data) {
+      document.getElementById("requirePartner").checked = Boolean(data.config.requirePartnerCode);
+      document.getElementById("requireDeposit").checked = Boolean(data.config.requireDeposit);
+      document.getElementById("minDeposit").value = data.config.minDepositUsd == null ? "" : data.config.minDepositUsd;
+      document.getElementById("accessSummary").value = data.config.accessSummary || "";
+      document.getElementById("fixtureList").innerHTML = Object.entries(data.fixtures).map(([uid, item]) =>
+        "<p><strong>" + uid + "</strong> — " + item.label + "</p>"
+      ).join("") + "<p>Любой другой цифровой UID остаётся на проверке: владение аккаунтом не доказано.</p>";
+    }
+
+    async function saveConfig() {
+      document.getElementById("saveError").classList.add("hidden");
+      document.getElementById("saveOk").classList.add("hidden");
+      try {
+        const min = document.getElementById("minDeposit").value;
+        await staffApi("/api/staff/config", {
+          method: "PUT",
+          body: JSON.stringify({
+            requirePartnerCode: document.getElementById("requirePartner").checked,
+            requireDeposit: document.getElementById("requireDeposit").checked,
+            minDepositUsd: min === "" ? null : Number(min),
+            accessSummary: document.getElementById("accessSummary").value,
+          }),
+        });
+        document.getElementById("saveOk").textContent = "Сохранено.";
+        document.getElementById("saveOk").classList.remove("hidden");
+      } catch (err) {
+        document.getElementById("saveError").textContent = err.message;
+        document.getElementById("saveError").classList.remove("hidden");
+      }
+    }
+
+    if (staffKey()) {
+      document.getElementById("staffKey").value = staffKey();
+      login();
+    }
+  </script>
+</body>
+</html>

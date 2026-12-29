@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Локальный вход Vektor MT5</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <h1 class="hero-title">Vektor MT5 | <span>Трейдинг & Золото</span></h1>
+    <p class="sim-banner">Локальный симулятор Telegram. Токен бота не нужен. Живой @vektormt5_bot не изменяется.</p>
+    <div class="chat" id="chat"></div>
+    <button class="btn-gold" type="button" onclick="sendStart()">/start</button>
+    <button class="btn-dark" type="button" onclick="openApp()">Открыть Vektor MT5</button>
+    <button class="btn-outline-gold" style="margin-top:10px;" type="button" onclick="openApp('help')">Позвать менеджера</button>
+    <p class="hint">После ответа поддержки здесь появится уведомление и кнопка «Вернуться в приложение».</p>
+  </div>
+  <script>
+    const chat = document.getElementById("chat");
+    const userId = localStorage.getItem("vektor_user_id") || ("local_" + Math.random().toString(36).slice(2, 10));
+    localStorage.setItem("vektor_user_id", userId);
+    let lastNoticeId = null;
+
+    function addBubble(text, who) {
+      const div = document.createElement("div");
+      div.className = "bubble " + who;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function sendStart() {
+      addBubble("/start", "user");
+      addBubble(
+        "Vektor MT5 | Трейдинг & Золото\n\nИнструменты, гайды и поддержка для торговли золотом и Forex на Bybit MT5.\n\nОткройте приложение, чтобы посмотреть условия доступа, пройти проверку или зарегистрироваться по партнёрскому коду 99230.",
+        "bot"
+      );
+    }
+
+    function openApp(step) {
+      const url = new URL("/", location.origin);
+      url.searchParams.set("userId", userId);
+      if (step) url.searchParams.set("return", step === "help" ? "home" : step);
+      window.open(url.toString(), "_blank");
+      if (step === "help") {
+        addBubble("Пользователь открыл помощь в приложении.", "user");
+      }
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch("/api/notifications?userId=" + encodeURIComponent(userId));
+        const data = await res.json();
+        const unread = (data.notifications || []).find((item) => !item.read && item.id !== lastNoticeId);
+        if (unread) {
+          lastNoticeId = unread.id;
+          addBubble("Поддержка ответила:\n" + unread.text, "bot");
+          const btn = document.createElement("button");
+          btn.className = "btn-gold";
+          btn.type = "button";
+          btn.textContent = "Вернуться в приложение";
+          btn.onclick = () => {
+            const url = new URL("/", location.origin);
+            url.searchParams.set("userId", userId);
+            url.searchParams.set("return", unread.returnStep || "home");
+            window.open(url.toString(), "_blank");
+          };
+          chat.appendChild(btn);
+        }
+      } catch {
+        /* server not ready */
+      }
+    }
+
+    sendStart();
+    setInterval(poll, 2000);
+  </script>
+</body>
+</html>
