@@ -1,175 +1,546 @@
-mkdir vektor-mt5 && cd vektor-mt5
-
-cat <<'EOF' > index.html
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" translate="no">
 <head>
   <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vektor MT5 — Bybit Hub</title>
+  <title>Vektor MT5</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #0b0c0e;
-      --card: #16181c;
-      --card-border: #24272d;
+      --bg: #08090a;
+      --card: #141517;
+      --card-2: #1a1c1f;
+      --border: rgba(255, 255, 255, 0.08);
+      --gold: #f0a838;
+      --gold-soft: rgba(240, 168, 56, 0.14);
+      --gold-border: rgba(240, 168, 56, 0.45);
       --text: #ffffff;
-      --muted: #9aa0a6;
-      --accent: #f0a838;
-      --accent-dark: #d99122;
+      --muted: #8f959e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 20px 16px 36px;
       min-height: 100vh;
+      overflow-x: hidden;
     }
-    .brand-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .brand-tag {
-      font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent);
-      background: rgba(240, 168, 56, 0.12); border: 1px solid rgba(240, 168, 56, 0.28);
-      padding: 5px 10px; border-radius: 999px;
+    .app {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
-    .header h1 { font-size: 24px; line-height: 1.24; font-weight: 700; margin-bottom: 18px; }
-    .header h1 span { color: var(--accent); }
-    .slider {
-      display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
-      padding-bottom: 12px; scrollbar-width: none;
+    .view { display: none; flex: 1; flex-direction: column; }
+    .view.active { display: flex; }
+
+    /* ===== 首页 ===== */
+    .hero-title {
+      font-size: 25px;
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
     }
-    .slider::-webkit-scrollbar { display: none; }
-    .slide-card {
-      flex: 0 0 84%; scroll-snap-align: start; background: var(--card);
-      border: 1px solid var(--card-border); border-radius: 18px; overflow: hidden;
+    .hero-title span { color: var(--gold); }
+
+    .carousel {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      margin: 0 -16px;
+      padding: 0 16px;
     }
-    .slide-cover {
-      height: 126px; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end;
-      background: linear-gradient(135deg, #1d2824 0%, #101215 100%); position: relative;
+    .carousel::-webkit-scrollbar { display: none; }
+    .slide {
+      flex: 0 0 82%;
+      scroll-snap-align: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
     }
-    .slide-cover.gold { background: linear-gradient(135deg, #322411 0%, #121316 100%); }
-    .badge {
-      position: absolute; top: 12px; left: 12px; font-size: 11px; padding: 4px 9px;
-      border-radius: 999px; background: rgba(240, 168, 56, 0.18); color: var(--accent); font-weight: 600;
+    .slide-visual {
+      height: 138px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      background: linear-gradient(135deg, #1b221e 0%, #0d0f0e 100%);
     }
-    .slide-cover strong { font-size: 18px; }
-    .slide-body { padding: 14px 16px; }
-    .slide-body h3 { font-size: 15px; margin-bottom: 5px; }
-    .slide-body p { font-size: 13px; color: var(--muted); line-height: 1.45; }
-    .cta-box {
-      margin-top: 16px; background: var(--card); border: 1px solid var(--card-border);
-      border-radius: 20px; padding: 20px 18px;
+    .slide-visual.gold {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(240, 168, 56, 0.28), transparent 55%),
+        linear-gradient(135deg, #241b0d 0%, #0e0f11 100%);
     }
-    .cta-box h2 { font-size: 20px; margin-bottom: 8px; }
-    .cta-box p { font-size: 13px; color: var(--muted); line-height: 1.55; margin-bottom: 16px; }
-    .btn-primary {
-      display: block; width: 100%; padding: 14px; border-radius: 12px; border: none;
-      background: var(--accent); color: #111; font-size: 15px; font-weight: 700;
-      text-align: center; text-decoration: none; cursor: pointer;
+    .slide-visual.blue {
+      background:
+        radial-gradient(circle at 80% 25%, rgba(65, 130, 255, 0.24), transparent 55%),
+        linear-gradient(135deg, #111824 0%, #0d0e10 100%);
     }
-    .btn-primary:active { background: var(--accent-dark); }
-    .btn-secondary {
-      display: block; width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px;
-      border: 1px solid var(--card-border); background: transparent; color: var(--text);
-      font-size: 14px; text-align: center; cursor: pointer;
+    .visual-badge {
+      align-self: flex-start;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--gold-border);
+      padding: 4px 8px;
+      border-radius: 6px;
     }
-    .modal-mask {
-      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      align-items: flex-end; z-index: 99;
+    .visual-big {
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
     }
-    .modal-mask.show { display: flex; }
-    .modal {
-      width: 100%; background: #181a1f; border-radius: 20px 20px 0 0;
-      padding: 22px 18px 28px; border-top: 1px solid var(--card-border);
+    .visual-big span { color: var(--gold); }
+    .slide-info { padding: 13px 14px 15px; }
+    .slide-info h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .slide-info p { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+    .dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin: 14px 0 18px;
     }
-    .modal h3 { font-size: 18px; margin-bottom: 8px; }
-    .modal p { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; }
-    .code-box {
-      display: flex; align-items: center; justify-content: space-between;
-      background: #0f1114; border: 1px dashed var(--accent); border-radius: 12px;
-      padding: 12px 14px; margin-bottom: 14px;
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.22);
+      transition: all 0.2s;
     }
-    .code-box span { font-size: 18px; font-weight: 700; letter-spacing: 1px; color: var(--accent); }
-    .copy-btn {
-      background: var(--accent); color: #111; border: none; border-radius: 8px;
-      padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    .dot.active {
+      width: 18px;
+      background: #fff;
     }
-    .note { margin-top: 14px; font-size: 12px; color: #7b8188; text-align: center; line-height: 1.5; }
+
+    .access-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 16px;
+      margin-bottom: 20px;
+    }
+    .access-card h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; line-height: 1.2; }
+    .access-card p { font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 16px; }
+
+    .btn-gold {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 13px;
+      border: none;
+      background: var(--gold);
+      color: #0d0e10;
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+      display: block;
+      cursor: pointer;
+    }
+    .btn-gold:active { opacity: 0.9; }
+    .btn-dark {
+      width: 100%;
+      margin-top: 10px;
+      padding: 13.5px 16px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: #1c1e21;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      display: block;
+      cursor: pointer;
+    }
+    .btn-outline-gold {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 13px;
+      border: 1px solid var(--gold-border);
+      background: rgba(240, 168, 56, 0.06);
+      color: var(--gold);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      display: block;
+      cursor: pointer;
+    }
+
+    /* FAQ 手风琴 */
+    .faq-title { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+    .faq-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .faq-q {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #fff;
+      padding: 14px 15px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      cursor: pointer;
+    }
+    .faq-q span { color: var(--muted); transition: transform 0.2s; font-size: 16px; }
+    .faq-item.open .faq-q span { transform: rotate(180deg); }
+    .faq-a {
+      display: none;
+      padding: 0 15px 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .faq-item.open .faq-a { display: block; }
+
+    .footer-links {
+      display: flex;
+      gap: 18px;
+      padding-top: 16px;
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .footer-links a { color: var(--muted); text-decoration: none; }
+
+    /* ===== 二级页：注册引导 ===== */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .back-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .nav-title { font-size: 15px; font-weight: 700; }
+    .time-pill {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 99px;
+    }
+
+    .reg-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .bybit-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #000;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+    .bybit-logo span { color: var(--gold); }
+    .reg-head h2 { font-size: 22px; font-weight: 800; }
+
+    .step-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+    .step-card.highlight {
+      border-color: var(--gold-border);
+      background: linear-gradient(180deg, rgba(240, 168, 56, 0.08), var(--card));
+    }
+    .step-top {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .step-top h3 { font-size: 14.5px; font-weight: 700; margin-bottom: 3px; }
+    .step-top p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+    .code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px 0;
+    }
+    .code-val {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+    .copy-pill {
+      background: #232529;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-links {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 6px 2px 14px;
+    }
+    .mini-links a {
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      display: flex;
+      justify-content: space-between;
+    }
+    .reg-actions {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+    }
   </style>
 </head>
 <body>
-  <div class="brand-bar"><span class="brand-tag">VEKTOR MT5</span></div>
-  <div class="header"><h1>Торгуйте золотом и Forex на <span>Bybit MT5</span></h1></div>
-  <div class="slider">
-    <div class="slide-card">
-      <div class="slide-cover gold">
-        <span class="badge">MT5 / XAUUSD</span>
-        <strong>Подключение MT5</strong>
+  <div class="app">
+
+    <!-- 视图 1：首页 -->
+    <section class="view active" id="viewHome">
+      <h1 class="hero-title">
+        Поднимайте доходность с инструментами <span>Vektor MT5</span>
+      </h1>
+
+      <div class="carousel" id="carousel">
+        <article class="slide">
+          <div class="slide-visual gold">
+            <span class="visual-badge">MT5 / XAUUSD</span>
+            <div class="visual-big">ТОРГОВАТЬ<br><span>ЗОЛОТОМ</span></div>
+          </div>
+          <div class="slide-info">
+            <h3>Подключение MT5</h3>
+            <p>Запуск терминала и работа с XAUUSD с нуля</p>
+          </div>
+        </article>
+
+        <article class="slide">
+          <div class="slide-visual">
+            <span class="visual-badge">FOREX</span>
+            <div class="visual-big">СНИЗИТЬ<br><span>ИЗДЕРЖКИ</span></div>
+          </div>
+          <div class="slide-info">
+            <h3>Комиссии и условия</h3>
+            <p>Разбор спредов, объёма и партнёрского доступа</p>
+          </div>
+        </article>
+
+        <article class="slide">
+          <div class="slide-visual blue">
+            <span class="visual-badge">SUPPORT</span>
+            <div class="visual-big">ЛИЧНЫЙ<br><span>КУРАТОР</span></div>
+          </div>
+          <div class="slide-info">
+            <h3>Сопровождение</h3>
+            <p>Помощь в настройке и ответы в Telegram</p>
+          </div>
+        </article>
       </div>
-      <div class="slide-body">
-        <h3>Инструкция с нуля</h3>
-        <p>Как перевести USDT, подключить терминал MT5 и работать с золотом и валютными парами.</p>
+
+      <div class="dots" id="dots">
+        <span class="dot active"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
       </div>
-    </div>
-    <div class="slide-card">
-      <div class="slide-cover">
-        <span class="badge">Инструменты</span>
-        <strong>Комиссии и условия</strong>
+
+      <div class="access-card">
+        <h2>Получите бесплатный доступ</h2>
+        <p>Все инструкции, чек-листы и поддержка доступны пользователям Bybit, зарегистрированным через Vektor MT5.</p>
+        <button class="btn-gold" type="button" onclick="goRegister()">
+          У меня есть аккаунт Bybit →
+        </button>
+        <button class="btn-dark" type="button" onclick="goRegister()">
+          Зарегистрироваться на Bybit →
+        </button>
       </div>
-      <div class="slide-body">
-        <h3>Оптимизация издержек</h3>
-        <p>Пошаговый разбор торговых комиссий, рисков и партнёрского доступа для активных трейдеров.</p>
+
+      <div class="faq-title">Частые вопросы</div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" onclick="toggleFaq(this)">
+          Что входит в доступ? <span>⌄</span>
+        </button>
+        <div class="faq-a">
+          Пошаговое подключение Bybit MT5, разбор работы с XAUUSD/Forex, чек-листы по рискам и прямая поддержка @yhQVQ.
+        </div>
       </div>
-    </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" onclick="toggleFaq(this)">
+          Нужен ли депозит для доступа? <span>⌄</span>
+        </button>
+        <div class="faq-a">
+          Нет скрытых подписок или оплаты за материалы — доступ предоставляется партнёрам Bybit по коду 99230.
+        </div>
+      </div>
+
+      <div class="footer-links">
+        <a href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">Позвать менеджера</a>
+        <a href="https://partner.bybit.com/b/99230" target="_blank" rel="noopener noreferrer">Открыть Bybit</a>
+      </div>
+    </section>
+
+    <!-- 视图 2：注册引导页 -->
+    <section class="view" id="viewReg">
+      <div class="nav-bar">
+        <div class="nav-left">
+          <button class="back-btn" type="button" onclick="goHome()">‹</button>
+          <span class="nav-title">Регистрация</span>
+        </div>
+        <span class="time-pill">≈ 2 минуты</span>
+      </div>
+
+      <div class="reg-head">
+        <div class="bybit-logo">BY<span>B</span>IT</div>
+        <h2>Создайте аккаунт</h2>
+      </div>
+
+      <div class="step-card highlight">
+        <div class="step-top">
+          <div class="step-num">1</div>
+          <div>
+            <h3>Скопируйте код Vektor MT5</h3>
+            <p>Он понадобится, если Bybit попросит реферальный код при регистрации или проверке.</p>
+          </div>
+        </div>
+        <div class="code-row">
+          <span class="code-val">99230</span>
+          <button class="copy-pill" type="button" onclick="copyCode()">❐ Копировать</button>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-num">2</div>
+          <div>
+            <h3>Перейдите на регистрацию</h3>
+            <p>Код уже в ссылке. Если откроется приложение Bybit — вставьте его вручную.</p>
+          </div>
+        </div>
+        <a class="btn-dark" style="margin-top: 0;" href="https://partner.bybit.com/b/99230" target="_blank" rel="noopener noreferrer">
+          Зарегистрироваться на Bybit ↗
+        </a>
+      </div>
+
+      <div class="mini-links">
+        <a href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">
+          <span>Инструкция по подключению MT5</span><span>›</span>
+        </a>
+        <a href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">
+          <span>Как получить условия партнёра</span><span>›</span>
+        </a>
+      </div>
+
+      <div class="reg-actions">
+        <a class="btn-outline-gold" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">
+          Позвать менеджера ↗
+        </a>
+        <a class="btn-gold" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">
+          Аккаунт есть, продолжаем
+        </a>
+      </div>
+    </section>
+
   </div>
-  <div class="cta-box">
-    <h2>Получите бесплатный доступ</h2>
-    <p>Гайды, чек-листы и поддержка открыты для пользователей Bybit, зарегистрированных по нашей партнёрской ссылке.</p>
-    <a class="btn-primary" href="https://partner.bybit.com/b/99230" target="_blank" rel="noopener noreferrer">
-      Создать аккаунт Bybit →
-    </a>
-    <button class="btn-secondary" type="button" onclick="openModal()">
-      У меня уже есть аккаунт Bybit
-    </button>
-  </div>
-  <p class="note">
-    Мы партнёры Bybit — биржа делится частью комиссии, поэтому доступ бесплатный, без скрытых продаж и подписок.
-  </p>
-  <div class="modal-mask" id="modalMask" onclick="closeModal(event)">
-    <div class="modal">
-      <h3>Уже есть аккаунт Bybit?</h3>
-      <p>Проверьте возможность привязки партнёрского кода в личном кабинете или напишите нам, если нужна помощь по настройке MT5.</p>
-      <div class="code-box">
-        <span id="refCode">99230</span>
-        <button class="copy-btn" type="button" onclick="copyCode()">Копировать</button>
-      </div>
-      <a class="btn-primary" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">
-        Написать в поддержку →
-      </a>
-    </div>
-  </div>
+
   <script>
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) {
       tg.ready();
       tg.expand();
-      if (tg.setHeaderColor) tg.setHeaderColor('#0b0c0e');
-      if (tg.setBackgroundColor) tg.setBackgroundColor('#0b0c0e');
+      if (tg.setHeaderColor) tg.setHeaderColor('#08090a');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#08090a');
     }
-    function openModal() { document.getElementById('modalMask').classList.add('show'); }
-    function closeModal(e) { if (e.target.id === 'modalMask') document.getElementById('modalMask').classList.remove('show'); }
+
+    function goRegister() {
+      document.getElementById('viewHome').classList.remove('active');
+      document.getElementById('viewReg').classList.add('active');
+      window.scrollTo(0, 0);
+    }
+    function goHome() {
+      document.getElementById('viewReg').classList.remove('active');
+      document.getElementById('viewHome').classList.add('active');
+      window.scrollTo(0, 0);
+    }
+    function toggleFaq(btn) {
+      btn.parentElement.classList.toggle('open');
+    }
     function copyCode() {
-      const code = document.getElementById('refCode').innerText.trim();
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(() => {});
-      if (tg && tg.showAlert) tg.showAlert('Код скопирован: ' + code);
+      const code = '99230';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).catch(() => {});
+      }
+      if (tg && tg.showAlert) {
+        tg.showAlert('Код скопирован: ' + code);
+      } else {
+        alert('Код скопирован: ' + code);
+      }
+    }
+
+    // 轮播圆点同步
+    const carousel = document.getElementById('carousel');
+    const dots = document.querySelectorAll('#dots .dot');
+    if (carousel) {
+      carousel.addEventListener('scroll', () => {
+        const index = Math.round(carousel.scrollLeft / (carousel.offsetWidth * 0.82));
+        dots.forEach((d, i) => d.classList.toggle('active', i === index));
+      }, { passive: true });
     }
   </script>
 </body>
 </html>
-EOF
-
-git init -b main
-git add index.html
-git commit -m "init vektor mt5 mini app"
-git remote add origin https://github.com/你的GitHub用户名/vektor-mt5.git
-git push -u origin main
