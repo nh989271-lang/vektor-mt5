@@ -6,354 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Vektor MT5</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    :root {
-      --bg: #08090a;
-      --card: #141517;
-      --card-2: #1a1c1f;
-      --border: rgba(255, 255, 255, 0.08);
-      --gold: #f0a838;
-      --gold-soft: rgba(240, 168, 56, 0.14);
-      --gold-border: rgba(240, 168, 56, 0.45);
-      --text: #ffffff;
-      --muted: #8f959e;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-    .app {
-      max-width: 440px;
-      margin: 0 auto;
-      padding: 18px 16px 32px;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    .view { display: none; flex: 1; flex-direction: column; }
-    .view.active { display: flex; }
-
-    /* ===== 首页 ===== */
-    .hero-title {
-      font-size: 25px;
-      line-height: 1.18;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 18px;
-    }
-    .hero-title span { color: var(--gold); }
-
-    .carousel {
-      display: flex;
-      gap: 12px;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scrollbar-width: none;
-      margin: 0 -16px;
-      padding: 0 16px;
-    }
-    .carousel::-webkit-scrollbar { display: none; }
-    .slide {
-      flex: 0 0 82%;
-      scroll-snap-align: center;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      overflow: hidden;
-    }
-    .slide-visual {
-      height: 138px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: relative;
-      background: linear-gradient(135deg, #1b221e 0%, #0d0f0e 100%);
-    }
-    .slide-visual.gold {
-      background:
-        radial-gradient(circle at 85% 20%, rgba(240, 168, 56, 0.28), transparent 55%),
-        linear-gradient(135deg, #241b0d 0%, #0e0f11 100%);
-    }
-    .slide-visual.blue {
-      background:
-        radial-gradient(circle at 80% 25%, rgba(65, 130, 255, 0.24), transparent 55%),
-        linear-gradient(135deg, #111824 0%, #0d0e10 100%);
-    }
-    .visual-badge {
-      align-self: flex-start;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      color: var(--gold);
-      background: rgba(0, 0, 0, 0.55);
-      border: 1px solid var(--gold-border);
-      padding: 4px 8px;
-      border-radius: 6px;
-    }
-    .visual-big {
-      font-size: 20px;
-      font-weight: 900;
-      line-height: 1.08;
-      letter-spacing: -0.02em;
-    }
-    .visual-big span { color: var(--gold); }
-    .slide-info { padding: 13px 14px 15px; }
-    .slide-info h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
-    .slide-info p { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
-
-    .dots {
-      display: flex;
-      justify-content: center;
-      gap: 6px;
-      margin: 14px 0 18px;
-    }
-    .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.22);
-      transition: all 0.2s;
-    }
-    .dot.active {
-      width: 18px;
-      background: #fff;
-    }
-
-    .access-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 18px 16px;
-      margin-bottom: 20px;
-    }
-    .access-card h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; line-height: 1.2; }
-    .access-card p { font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 16px; }
-
-    .btn-gold {
-      width: 100%;
-      padding: 14px 16px;
-      border-radius: 13px;
-      border: none;
-      background: var(--gold);
-      color: #0d0e10;
-      font-size: 14.5px;
-      font-weight: 700;
-      text-align: center;
-      text-decoration: none;
-      display: block;
-      cursor: pointer;
-    }
-    .btn-gold:active { opacity: 0.9; }
-    .btn-dark {
-      width: 100%;
-      margin-top: 10px;
-      padding: 13.5px 16px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
-      background: #1c1e21;
-      color: #fff;
-      font-size: 14px;
-      font-weight: 600;
-      text-align: center;
-      text-decoration: none;
-      display: block;
-      cursor: pointer;
-    }
-    .btn-outline-gold {
-      width: 100%;
-      padding: 13px 16px;
-      border-radius: 13px;
-      border: 1px solid var(--gold-border);
-      background: rgba(240, 168, 56, 0.06);
-      color: var(--gold);
-      font-size: 14px;
-      font-weight: 600;
-      text-align: center;
-      text-decoration: none;
-      display: block;
-      cursor: pointer;
-    }
-
-    /* FAQ 手风琴 */
-    .faq-title { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
-    .faq-item {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      margin-bottom: 8px;
-      overflow: hidden;
-    }
-    .faq-q {
-      width: 100%;
-      background: transparent;
-      border: none;
-      color: #fff;
-      padding: 14px 15px;
-      font-size: 13.5px;
-      font-weight: 600;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      text-align: left;
-      cursor: pointer;
-    }
-    .faq-q span { color: var(--muted); transition: transform 0.2s; font-size: 16px; }
-    .faq-item.open .faq-q span { transform: rotate(180deg); }
-    .faq-a {
-      display: none;
-      padding: 0 15px 14px;
-      font-size: 12.5px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-    .faq-item.open .faq-a { display: block; }
-
-    .footer-links {
-      display: flex;
-      gap: 18px;
-      padding-top: 16px;
-      margin-top: 8px;
-      border-top: 1px solid var(--border);
-      font-size: 12.5px;
-    }
-    .footer-links a { color: var(--muted); text-decoration: none; }
-
-    /* ===== 二级页：注册引导 ===== */
-    .nav-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-    }
-    .nav-left { display: flex; align-items: center; gap: 10px; }
-    .back-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: #fff;
-      font-size: 16px;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-    }
-    .nav-title { font-size: 15px; font-weight: 700; }
-    .time-pill {
-      font-size: 11px;
-      color: var(--muted);
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 5px 10px;
-      border-radius: 99px;
-    }
-
-    .reg-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .bybit-logo {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: #000;
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-    }
-    .bybit-logo span { color: var(--gold); }
-    .reg-head h2 { font-size: 22px; font-weight: 800; }
-
-    .step-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 15px;
-      margin-bottom: 12px;
-    }
-    .step-card.highlight {
-      border-color: var(--gold-border);
-      background: linear-gradient(180deg, rgba(240, 168, 56, 0.08), var(--card));
-    }
-    .step-top {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      margin-bottom: 12px;
-    }
-    .step-num {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--gold-soft);
-      color: var(--gold);
-      font-size: 12px;
-      font-weight: 800;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .step-top h3 { font-size: 14.5px; font-weight: 700; margin-bottom: 3px; }
-    .step-top p { font-size: 12px; color: var(--muted); line-height: 1.45; }
-
-    .code-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 4px 2px 0;
-    }
-    .code-val {
-      font-size: 26px;
-      font-weight: 800;
-      color: var(--gold);
-      letter-spacing: 0.04em;
-    }
-    .copy-pill {
-      background: #232529;
-      border: 1px solid var(--border);
-      color: #fff;
-      padding: 9px 14px;
-      border-radius: 10px;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .mini-links {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin: 6px 2px 14px;
-    }
-    .mini-links a {
-      font-size: 13px;
-      color: var(--muted);
-      text-decoration: none;
-      display: flex;
-      justify-content: space-between;
-    }
-    .reg-actions {
-      margin-top: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding-top: 8px;
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app">
 
-    <!-- 视图 1：首页 -->
     <section class="view active" id="viewHome">
       <h1 class="hero-title">
         Поднимайте доходность с инструментами <span>Vektor MT5</span>
@@ -402,12 +59,16 @@
 
       <div class="access-card">
         <h2>Получите бесплатный доступ</h2>
-        <p>Все инструкции, чек-листы и поддержка доступны пользователям Bybit, зарегистрированным через Vektor MT5.</p>
-        <button class="btn-gold" type="button" onclick="goRegister()">
+        <p id="homeAccessText">Все инструкции, чек-листы и поддержка доступны пользователям Bybit, зарегистрированным через Vektor MT5.</p>
+        <p class="hint" id="homeStatusLine"></p>
+        <button class="btn-gold" type="button" onclick="goVerify()">
           У меня есть аккаунт Bybit →
         </button>
         <button class="btn-dark" type="button" onclick="goRegister()">
           Зарегистрироваться на Bybit →
+        </button>
+        <button class="btn-outline-gold" style="margin-top:10px;" type="button" onclick="goBenefits()">
+          Что входит в доступ
         </button>
       </div>
 
@@ -424,18 +85,26 @@
         <button class="faq-q" type="button" onclick="toggleFaq(this)">
           Нужен ли депозит для доступа? <span>⌄</span>
         </button>
+        <div class="faq-a" id="faqDeposit">
+          Нет скрытых подписок или оплаты за материалы — доступ предоставляется партнёрам Bybit по коду 99230. Условие депозита, если оно появится, задаёт администратор Vektor MT5 и не копирует чужие пороги.
+        </div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" onclick="toggleFaq(this)">
+          Подтверждает ли UID владение аккаунтом? <span>⌄</span>
+        </button>
         <div class="faq-a">
-          Нет скрытых подписок или оплаты за материалы — доступ предоставляется партнёрам Bybit по коду 99230.
+          Нет. UID — только идентификатор. Первая версия использует локальную тестовую проверку и не отправляет данные аккаунта на Bybit.
         </div>
       </div>
 
       <div class="footer-links">
-        <a href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">Позвать менеджера</a>
+        <button class="text-link" type="button" onclick="goHelp()">Позвать менеджера</button>
         <a href="https://partner.bybit.com/b/99230" target="_blank" rel="noopener noreferrer">Открыть Bybit</a>
+        <a href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">Куратор</a>
       </div>
     </section>
 
-    <!-- 视图 2：注册引导页 -->
     <section class="view" id="viewReg">
       <div class="nav-bar">
         <div class="nav-left">
@@ -487,60 +156,178 @@
       </div>
 
       <div class="reg-actions">
-        <a class="btn-outline-gold" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">
-          Позвать менеджера ↗
-        </a>
-        <a class="btn-gold" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">
+        <button class="btn-outline-gold" type="button" onclick="goHelp()">
+          Позвать менеджера
+        </button>
+        <button class="btn-gold" type="button" onclick="goVerify()">
           Аккаунт есть, продолжаем
-        </a>
+        </button>
+      </div>
+    </section>
+
+    <section class="view" id="viewVerify">
+      <div class="nav-bar">
+        <div class="nav-left">
+          <button class="back-btn" type="button" onclick="goHome()">‹</button>
+          <span class="nav-title">Проверка доступа</span>
+        </div>
+        <button class="text-link" type="button" onclick="goHelp()">Менеджер</button>
+      </div>
+
+      <div class="notice" id="uidNotice">
+        UID — только идентификатор. Он не подтверждает владение аккаунтом. Не вводите пароль, seed-фразу и другие секреты.
+      </div>
+
+      <div class="panel">
+        <div class="nav-bar" style="margin-bottom:10px;">
+          <h2 style="margin:0;">Статус</h2>
+          <span class="status-pill unverified" id="verifyStatusPill">Не проверено</span>
+        </div>
+        <p id="verifyReason">Проверка ещё не запускалась.</p>
+        <label class="field" for="uidInput">UID Bybit</label>
+        <input id="uidInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Только цифры" />
+        <p class="hint">Где найти UID: в приложении Bybit откройте профиль в левом верхнем углу и скопируйте UID. На сайте — меню профиля справа вверху. Для демонстрации используйте тестовые UID 10000001–10000004, не реальный аккаунт. Проверка локальная и не является ответом Bybit.</p>
+        <p class="error hidden" id="verifyError"></p>
+      </div>
+
+      <div class="mini-links">
+        <button type="button" onclick="toggleBlock('uidHelp')">
+          <span>Где найти UID</span><span>›</span>
+        </button>
+        <button type="button" onclick="goBenefits()">
+          <span>Подробнее о доступе</span><span>›</span>
+        </button>
+      </div>
+      <div class="panel hidden" id="uidHelp">
+        <p>Скопируйте только числовой UID. Vektor MT5 не запрашивает пароль и не подключается к вашему аккаунту Bybit в этой версии.</p>
+      </div>
+
+      <div class="sticky-actions">
+        <button class="btn-gold" type="button" id="checkBtn" onclick="submitUid()">Проверить</button>
+        <button class="btn-dark hidden" type="button" id="retryBtn" onclick="retryCheck()">Повторить проверку</button>
+        <button class="btn-outline-gold" type="button" onclick="goHelp()">Позвать менеджера</button>
+      </div>
+    </section>
+
+    <section class="view" id="viewBenefits">
+      <div class="nav-bar">
+        <div class="nav-left">
+          <button class="back-btn" type="button" onclick="goHome()">‹</button>
+          <span class="nav-title">Что входит в доступ</span>
+        </div>
+      </div>
+      <div class="benefit">
+        <h3>Подключение Bybit MT5</h3>
+        <p>Пошаговый запуск терминала и работа с XAUUSD. Без обещаний доходности и без live-котировок в этой версии.</p>
+      </div>
+      <div class="benefit">
+        <h3>Разбор Forex и золота</h3>
+        <p>Комиссии, спреды и партнёрские условия. Материалы учебные, не торговые сигналы.</p>
+      </div>
+      <div class="benefit">
+        <h3>Чек-листы по рискам</h3>
+        <p>Короткие проверки перед сделкой: объём, плечо и ограничение убытка.</p>
+      </div>
+      <div class="benefit">
+        <h3>Поддержка куратора</h3>
+        <p>Если нужна помощь, напишите куратору @yhQVQ. На публикации GitHub Pages тикеты поддержки не принимаются.</p>
+      </div>
+      <p class="hint" id="benefitsConfig"></p>
+      <div class="sticky-actions">
+        <button class="btn-gold" type="button" onclick="goVerify()">Проверить доступ</button>
+        <button class="btn-dark" type="button" onclick="goRegister()">Зарегистрироваться на Bybit</button>
+      </div>
+    </section>
+
+    <section class="view" id="viewAccess">
+      <div class="nav-bar">
+        <div class="nav-left">
+          <button class="back-btn" type="button" onclick="goHome()">‹</button>
+          <span class="nav-title">Доступ открыт</span>
+        </div>
+        <span class="status-pill accessible">Доступ открыт</span>
+      </div>
+      <div class="panel">
+        <h2>Материалы Vektor MT5</h2>
+        <p>Тестовая проверка показала, что текущие условия выполнены. Ниже — учебные разделы первой версии. Это не live-торговля и не сигналы.</p>
+      </div>
+      <div class="benefit">
+        <h3>1. Подключение MT5</h3>
+        <p>Установите терминал, войдите в торговый счёт Bybit MT5 и откройте XAUUSD. Если шаг неясен — позовите менеджера.</p>
+      </div>
+      <div class="benefit">
+        <h3>2. Чек-лист перед сделкой</h3>
+        <p>Проверьте инструмент, объём, плечо и заранее заданный выход. Не используйте заёмные средства, которые нельзя потерять.</p>
+      </div>
+      <div class="benefit">
+        <h3>3. Поддержка</h3>
+        <p>Куратор: <a class="text-link" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">@yhQVQ</a></p>
+      </div>
+      <div class="sticky-actions">
+        <button class="btn-outline-gold" type="button" onclick="goHelp()">Позвать менеджера</button>
+      </div>
+    </section>
+
+    <section class="view" id="viewHelp">
+      <div class="nav-bar">
+        <div class="nav-left">
+          <button class="back-btn" type="button" onclick="goBackFromHelp()">‹</button>
+          <span class="nav-title">Помощь</span>
+        </div>
+      </div>
+      <div id="helpStaticUi">
+        <div class="notice">
+          На этой публикации нет сервера тикетов. Напишите куратору в Telegram — так обращение точно дойдёт.
+        </div>
+        <div class="panel">
+          <h2>Помощь куратора</h2>
+          <p>Опишите шаг, на котором остановились. Не отправляйте пароль, seed-фразу и другие секреты. UID можно указать только как идентификатор.</p>
+        </div>
+        <div class="sticky-actions">
+          <a class="btn-gold" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">Написать куратору @yhQVQ</a>
+        </div>
+      </div>
+      <div id="helpTicketUi" class="hidden">
+        <div class="notice">
+          Перед отправкой скриншота скройте UID, почту, телефон, баланс и другие личные данные. Скриншот необязателен.
+        </div>
+        <div class="panel" id="openTicketBox" hidden>
+          <h2>Открытое обращение</h2>
+          <p id="openTicketText"></p>
+          <p class="hint">Повторное обращение продолжит этот же тикет, пока поддержка его не закроет.</p>
+        </div>
+        <div class="panel">
+          <h2>Опишите проблему</h2>
+          <label class="field" for="helpMessage">Что случилось</label>
+          <textarea id="helpMessage" placeholder="Например: не получается пройти проверку доступа"></textarea>
+          <label class="field" for="helpShot">Скриншот, если нужен</label>
+          <input id="helpShot" type="file" accept="image/png,image/jpeg,image/webp" />
+          <p class="error hidden" id="helpError"></p>
+          <p class="ok hidden" id="helpOk"></p>
+        </div>
+        <div class="sticky-actions">
+          <button class="btn-gold" type="button" onclick="submitHelp()">Отправить в поддержку</button>
+          <a class="btn-dark" href="https://t.me/yhQVQ" target="_blank" rel="noopener noreferrer">Написать куратору @yhQVQ</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="viewNotice">
+      <div class="nav-bar">
+        <div class="nav-left">
+          <span class="nav-title">Ответ поддержки</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Вам ответили</h2>
+        <p id="noticeText"></p>
+      </div>
+      <div class="sticky-actions">
+        <button class="btn-gold" type="button" onclick="returnToOriginalStep()">Вернуться в приложение</button>
       </div>
     </section>
 
   </div>
-
-  <script>
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      if (tg.setHeaderColor) tg.setHeaderColor('#08090a');
-      if (tg.setBackgroundColor) tg.setBackgroundColor('#08090a');
-    }
-
-    function goRegister() {
-      document.getElementById('viewHome').classList.remove('active');
-      document.getElementById('viewReg').classList.add('active');
-      window.scrollTo(0, 0);
-    }
-    function goHome() {
-      document.getElementById('viewReg').classList.remove('active');
-      document.getElementById('viewHome').classList.add('active');
-      window.scrollTo(0, 0);
-    }
-    function toggleFaq(btn) {
-      btn.parentElement.classList.toggle('open');
-    }
-    function copyCode() {
-      const code = '99230';
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).catch(() => {});
-      }
-      if (tg && tg.showAlert) {
-        tg.showAlert('Код скопирован: ' + code);
-      } else {
-        alert('Код скопирован: ' + code);
-      }
-    }
-
-    // 轮播圆点同步
-    const carousel = document.getElementById('carousel');
-    const dots = document.querySelectorAll('#dots .dot');
-    if (carousel) {
-      carousel.addEventListener('scroll', () => {
-        const index = Math.round(carousel.scrollLeft / (carousel.offsetWidth * 0.82));
-        dots.forEach((d, i) => d.classList.toggle('active', i === index));
-      }, { passive: true });
-    }
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>
